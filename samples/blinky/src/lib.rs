@@ -25,6 +25,7 @@ extern "C" fn rust_main() {
 fn do_blink() {
     use zephyr::raw::ZR_GPIO_OUTPUT_ACTIVE;
     use zephyr::time::{sleep, Duration};
+    use zephyr::device::gpio::GpioToken;
 
     warn!("Inside of blinky");
 
@@ -35,10 +36,19 @@ fn do_blink() {
         loop {}
     }
 
-    led0.configure(ZR_GPIO_OUTPUT_ACTIVE);
+    // SAFETY: We're the only Rust code using GPIO in this thread
+    let mut token = unsafe { GpioToken::get_instance().unwrap() };
+
+    // SAFETY: We have exclusive access via the token
+    unsafe {
+        led0.configure(&mut token, ZR_GPIO_OUTPUT_ACTIVE);
+    }
     let duration = Duration::millis_at_least(500);
     loop {
-        led0.toggle_pin();
+        // SAFETY: We have exclusive access via the token
+        unsafe {
+            led0.toggle_pin(&mut token);
+        }
         sleep(duration);
     }
 }
