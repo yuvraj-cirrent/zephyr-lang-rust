@@ -10,7 +10,7 @@
 
 use log::{debug, info, warn};
 
-use zephyr::device::gpio::GpioPin;
+use zephyr::device::gpio::{GpioPin, GpioToken};
 use zephyr::devicetree;
 use zephyr::embassy::Executor;
 use zephyr::raw::{ZR_GPIO_INPUT, ZR_GPIO_OUTPUT_ACTIVE};
@@ -19,6 +19,17 @@ use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::channel::Channel;
 use embassy_time::{Duration, Ticker};
 use static_cell::StaticCell;
+
+// Helper to create GPIO token - unsafe because caller must ensure single-threaded access
+unsafe fn unsafe_gpio_token() -> &'static mut GpioToken {
+    static mut TOKEN: core::mem::MaybeUninit<GpioToken> = core::mem::MaybeUninit::uninit();
+    static mut INIT: bool = false;
+    if !INIT {
+        TOKEN.write(GpioToken::get_instance().expect("Failed to get GPIO token"));
+        INIT = true;
+    }
+    TOKEN.assume_init_mut()
+}
 
 #[derive(Debug)]
 enum IoEvent {
@@ -47,14 +58,20 @@ async fn led_blinker(mut led: Option<GpioPin>) -> ! {
                 match evt {
                     IoEvent::LEDTimer => {
                         if let Some(led) = &mut led {
-                            led.toggle_pin();
+                            // SAFETY: This task has exclusive access to this LED pin
+                            unsafe {
+                                led.toggle_pin(unsafe_gpio_token());
+                            }
                         }
                     }
                     IoEvent::ButtonPress => {
                         state = State::ButtonHeld;
                         info!("Blinking => ButtonHeld");
                         if let Some(led) = &mut led {
-                            led.set(true);
+                            // SAFETY: This task has exclusive access to this LED pin
+                            unsafe {
+                                led.set(unsafe_gpio_token(), true);
+                            }
                         }
                     }
                     IoEvent::ButtonRelease => {
@@ -74,7 +91,10 @@ async fn led_blinker(mut led: Option<GpioPin>) -> ! {
                         state = State::Blinking;
                         info!("ButtonHeld => Blinking");
                         if let Some(led) = &mut led {
-                            led.set(false);
+                            // SAFETY: This task has exclusive access to this LED pin
+                            unsafe {
+                                led.set(unsafe_gpio_token(), false);
+                            }
                         }
                     }
                 }
@@ -90,13 +110,13 @@ async fn button_listener(mut button: GpioPin) -> ! {
         // SAFETY: There is no concurrent access of this GPIO pin, this task is the only one that
         // waits on it.
         unsafe {
-            button.wait_for_low().await;
+            button.wait_for_low(unsafe_gpio_token()).await;
         }
         sender.send(IoEvent::ButtonPress).await;
         // SAFETY: There is no concurrent access of this GPIO pin, this task is the only one that
         // waits on it.
         unsafe {
-            button.wait_for_high().await;
+            button.wait_for_high(unsafe_gpio_token()).await;
         }
         sender.send(IoEvent::ButtonRelease).await;
     }
@@ -154,7 +174,10 @@ fn configure_button() -> Result<GpioPin, &'static str> {
     if !sw0.is_ready() {
         Err("Button is not ready")
     } else {
-        sw0.configure(ZR_GPIO_INPUT);
+        // SAFETY: We have exclusive access via the token, single-threaded init
+        unsafe {
+            sw0.configure(unsafe_gpio_token(), ZR_GPIO_INPUT);
+        }
         Ok(sw0)
     }
 }
@@ -171,7 +194,10 @@ fn configure_led() -> Result<GpioPin, &'static str> {
     if !led0.is_ready() {
         Err("LED is not ready")
     } else {
-        led0.configure(ZR_GPIO_OUTPUT_ACTIVE);
+        // SAFETY: We have exclusive access via the token, single-threaded init
+        unsafe {
+            led0.configure(unsafe_gpio_token(), ZR_GPIO_OUTPUT_ACTIVE);
+        }
         Ok(led0)
     }
 }
