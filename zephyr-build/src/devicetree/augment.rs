@@ -254,6 +254,14 @@ impl RawInfo {
                     panic!("phandle property {:?} in node is empty", pname);
                 };
 
+                // Skip if the target device is disabled
+                match target.get_single_string("status") {
+                    Some("disabled") => {
+                        return quote! {};
+                    }
+                    _ => {}
+                }
+
                 // TODO: We would try to correlate with parent node's notion of number of cells, and
                 // try to handle cases where there is more than one reference.  It is unclear when
                 // this will be needed.
@@ -277,9 +285,25 @@ impl RawInfo {
                 }
             }
             Self::Parent { level, args } => {
+                // Find the parent node at the specified level
+                assert!(*level > 0);
+                let mut parent_node = node.parent.borrow().as_ref().cloned();
+                for _ in 1..*level {
+                    parent_node = parent_node.and_then(|n| n.parent.borrow().as_ref().cloned());
+                }
+                
+                // Skip if the parent device is disabled
+                if let Some(ref parent) = parent_node {
+                    match parent.get_single_string("status") {
+                        Some("disabled") => {
+                            return quote! {};
+                        }
+                        _ => {}
+                    }
+                }
+
                 let get_args = args.iter().map(|arg| arg.args(node));
 
-                assert!(*level > 0);
                 let mut path = quote! {super};
                 for _ in 1..*level {
                     path = quote! { #path :: super };
