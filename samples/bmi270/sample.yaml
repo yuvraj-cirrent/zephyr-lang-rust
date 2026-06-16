@@ -1,0 +1,27 @@
+# Copyright (c) 2025
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  name: BMI270 Rust Sample for cy8ckit_062s2_ai
+  description: BMI270 6-axis IMU sensor sample in Rust for Infineon cy8ckit_062s2_ai
+
+common:
+  tags:
+    - rust
+    - sensor
+    - bmi270
+    - imu
+
+tests:
+  sample.sensor.bmi270.rust.cy8ckit:
+    platform_allow:
+      - cy8ckit_062s2_ai
+    integration_platforms:
+      - cy8ckit_062s2_ai
+    harness: console
+    harness_config:
+      type: multi_line
+      ordered: false
+      regex:
+        - "Device .* is ready"
+        - "AX: .*; AY: .*; AZ: .*; GX: .*; GY: .*; GZ: .*;"
