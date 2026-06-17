@@ -11,7 +11,7 @@
 #![allow(unexpected_cfgs)]
 
 use core::ffi::c_void;
-use log::{info, warn};
+use zephyr::printkln;
 
 // Opaque handle for `const struct device *` coming from C.
 #[repr(C)]
@@ -55,41 +55,32 @@ fn configure(dev: *const Device, chan: i32, full_scale: i32) {
 
 #[no_mangle]
 extern "C" fn rust_main() {
-    // SAFETY: Called once at program startup before any logging occurs,
-    // satisfying the logger initialization contract.
-    unsafe {
-        zephyr::set_logger().unwrap();
-    }
-
-    info!("Starting BMI270 sample for cy8ckit_062s2_ai");
+    printkln!("Starting BMI270 sample for cy8ckit_062s2_ai");
 
     // SAFETY: Calls C shim to get device from DEVICE_DT_GET_ONE macro
     let dev = unsafe { bmi270_shim_get() };
 
     // SAFETY: Calls C device_is_ready() via shim with valid device pointer
     if !unsafe { bmi270_shim_ready(dev) } {
-        warn!("Device is not ready");
-        warn!("Check:");
-        warn!("  - BMI270 is connected to I2C3 (P6.0=SCL, P6.1=SDA)");
-        warn!("  - Device address is 0x68 (SDO pin to GND)");
-        warn!("  - Power and pull-up resistors are properly connected");
+        printkln!("Device is not ready");
+        printkln!("Check:");
+        printkln!("  - BMI270 is connected to I2C3 (P6.0=SCL, P6.1=SDA)");
+        printkln!("  - Device address is 0x68 (SDO pin to GND)");
+        printkln!("  - Power and pull-up resistors are properly connected");
         return;
     }
-
-    info!("Device {:p} is ready", dev as *const c_void);
+    printkln!("Device {:p} is ready", dev as *const c_void);
 
     // Scale in G for accel, dps for gyro (matches the original C sample,
     // chosen to avoid precision loss versus SI units).
-    configure(dev, CHAN_ACCEL_XYZ, 2);   // 2 G
-    configure(dev, CHAN_GYRO_XYZ, 500);  // 500 dps
+    configure(dev, CHAN_ACCEL_XYZ, 2); // 2 G
+    configure(dev, CHAN_GYRO_XYZ, 500); // 500 dps
 
     let mut acc = [0i32; 6]; // [val1, val2] x3
     let mut gyr = [0i32; 6];
 
     loop {
-        // SAFETY: All calls use valid device pointer and properly sized
-        // buffers; dev was checked ready above and remains valid for
-        // the lifetime of the program.
+        // SAFETY: All calls use valid device pointer and buffers for sensor data
         unsafe {
             app_sleep_ms(10); // 10 ms period -> 100 Hz
             bmi270_shim_fetch(dev);
@@ -97,7 +88,7 @@ extern "C" fn rust_main() {
             bmi270_shim_channel_get(dev, CHAN_GYRO_XYZ, gyr.as_mut_ptr());
         }
 
-        info!(
+        printkln!(
             "AX: {}.{:06}; AY: {}.{:06}; AZ: {}.{:06}; \
              GX: {}.{:06}; GY: {}.{:06}; GZ: {}.{:06};",
             acc[0], acc[1].abs(), acc[2], acc[3].abs(), acc[4], acc[5].abs(),
