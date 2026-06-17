@@ -1,5 +1,5 @@
-.. zephyr:code-sample:: rust-bmi270-cy8ckit
-   :name: BMI270 6-axis IMU sensor for cy8ckit_062s2_ai (Rust)
+.. zephyr:code-sample:: rust-bmi270
+   :name: BMI270 6-axis IMU sensor (Rust)
    :relevant-api: sensor_interface
 
    Configure and read accelerometer and gyroscope data from a BMI270 sensor in Rust.
@@ -7,8 +7,7 @@
 Overview
 ********
 
-This is a Rust port of ``samples/sensor/bmi270`` specifically configured for the
-Infineon cy8ckit_062s2_ai board. It configures the BMI270 accelerometer and
+This is a Rust port of ``samples/sensor/bmi270``. It configures the BMI270 accelerometer and
 gyroscope to measure at 100 Hz and writes the result to the console.
 
 The sensor is accessed via the ``accel0`` alias in the device tree, which points
@@ -22,8 +21,7 @@ shim in ``src/sensor_shim.c``. The application logic lives in ``src/lib.rs``.
 Requirements
 ************
 
-* Infineon cy8ckit_062s2_ai board
-* BMI270 sensor connected to I2C3 at address 0x68
+* BMI270 sensor connected to I2C at address 0x68
 
 Hardware Setup
 **************
@@ -44,7 +42,7 @@ Building and Running
 
 .. code-block:: console
 
-   west build -b cy8ckit_062s2_ai samples/bmi270
+   west build -b cy8ckit_062s2_ai samples/sensor/bmi270
    west flash
 
 Sample Output

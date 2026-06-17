@@ -5,7 +5,7 @@
 name = "rustapp"
 version = "0.1.0"
 edition = "2021"
-description = "BMI270 6-axis IMU sensor sample for cy8ckit_062s2_ai"
+description = "BMI270 6-axis IMU sensor sample"
 license = "Apache-2.0"
 
 [lib]

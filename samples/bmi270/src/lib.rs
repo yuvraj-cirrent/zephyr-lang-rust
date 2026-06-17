@@ -1,7 +1,7 @@
 // Copyright (c) 2025
 // SPDX-License-Identifier: Apache-2.0
 //
-// BMI270 6-axis IMU sample for cy8ckit_062s2_ai, ported from samples/sensor/bmi270 (C) to Rust.
+// BMI270 6-axis IMU sample, ported from samples/sensor/bmi270 (C) to Rust.
 //
 // Configures the accelerometer and gyroscope to sample at 100 Hz and writes
 // the readings to the console. The Zephyr sensor API is reached through the
@@ -55,7 +55,7 @@ fn configure(dev: *const Device, chan: i32, full_scale: i32) {
 
 #[no_mangle]
 extern "C" fn rust_main() {
-    printkln!("Starting BMI270 sample for cy8ckit_062s2_ai");
+    printkln!("Starting BMI270 sample for {}", zephyr::kconfig::CONFIG_BOARD);
 
     // SAFETY: Calls C shim to get device from DEVICE_DT_GET_ONE macro
     let dev = unsafe { bmi270_shim_get() };
